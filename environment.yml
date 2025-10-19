@@ -1,0 +1,45 @@
+name: face_recognition
+channels:
+  - pytorch
+  - conda-forge
+  - defaults
+dependencies:
+  - python=3.10
+  - pytorch=2.0.1
+  - torchvision=0.15.2
+  - cudatoolkit=11.8  # Remove if CPU only
+  - numpy=1.24.3
+  - opencv=4.8.0
+  - pillow=10.0.0
+  - scipy=1.11.1
+  - scikit-learn=1.3.0
+  - matplotlib=3.7.1
+  - pip
+  - pip:
+    - fastapi==0.104.1
+    - uvicorn[standard]==0.24.0
+    - python-multipart==0.0.6
+    - python-jose[cryptography]==3.3.0
+    - passlib[bcrypt]==1.7.4
+    - python-dotenv==1.0.0
+    - pydantic==2.4.2
+    - sqlalchemy==2.0.23
+    - aiofiles==23.2.1
+    - websockets==12.0
+    - redis==5.0.1
+    - loguru==0.7.2
+    - insightface==0.7.3
+    - onnxruntime-gpu==1.16.1  # Use onnxruntime for CPU
+    - opencv-python-headless==4.8.1.78
+    - av==11.0.0  # For better RTSP handling
+    - imutils==0.5.4
+    - dlib==19.24.2  # For face alignment
+    - face-recognition==1.3.0  # Alternative option
+    - deepface==0.0.79  # Alternative comprehensive solution
+    - mtcnn==0.1.1  # For face detection
+    - facenet-pytorch==2.5.3  # Alternative to InsightFace
+    - albumentations==1.3.1  # For augmentation
+    - streamlit==1.28.2  # Alternative UI option
+    - pytest==7.4.3
+    - pytest-asyncio==0.21.1
+    - httpx==0.25.1  # For testing

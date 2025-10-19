@@ -1,0 +1,278 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Face Recognition System</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.1.3/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+    <style>
+        body {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+        }
+        .card {
+            border-radius: 15px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.1);
+        }
+        .nav-pills .nav-link.active {
+            background-color: #667eea;
+        }
+        #videoCanvas {
+            width: 100%;
+            max-width: 800px;
+            border-radius: 10px;
+            background: #000;
+        }
+        .face-info {
+            background: rgba(255,255,255,0.9);
+            padding: 10px;
+            border-radius: 8px;
+            margin-top: 10px;
+        }
+        .status-indicator {
+            width: 10px;
+            height: 10px;
+            border-radius: 50%;
+            display: inline-block;
+            margin-right: 5px;
+        }
+        .status-connected {
+            background-color: #28a745;
+            animation: pulse 2s infinite;
+        }
+        .status-disconnected {
+            background-color: #dc3545;
+        }
+        @keyframes pulse {
+            0% { opacity: 1; }
+            50% { opacity: 0.5; }
+            100% { opacity: 1; }
+        }
+        .profile-card {
+            transition: transform 0.3s;
+        }
+        .profile-card:hover {
+            transform: translateY(-5px);
+        }
+    </style>
+</head>
+<body>
+    <nav class="navbar navbar-dark bg-dark shadow">
+        <div class="container">
+            <span class="navbar-brand mb-0 h1">
+                <i class="fas fa-user-shield"></i> Face Recognition System
+            </span>
+            <span class="text-white">
+                <span id="connectionStatus" class="status-indicator status-disconnected"></span>
+                <span id="connectionText">Disconnected</span>
+            </span>
+        </div>
+    </nav>
+
+    <div class="container mt-4">
+        <div class="row">
+            <div class="col-md-3">
+                <div class="card">
+                    <div class="card-body">
+                        <h5 class="card-title">Menu</h5>
+                        <ul class="nav nav-pills flex-column">
+                            <li class="nav-item">
+                                <a class="nav-link active" href="#" onclick="showTab('live')">
+                                    <i class="fas fa-video"></i> Live Recognition
+                                </a>
+                            </li>
+                            <li class="nav-item">
+                                <a class="nav-link" href="#" onclick="showTab('register')">
+                                    <i class="fas fa-user-plus"></i> Register Face
+                                </a>
+                            </li>
+                            <li class="nav-item">
+                                <a class="nav-link" href="#" onclick="showTab('profiles')">
+                                    <i class="fas fa-users"></i> Manage Profiles
+                                </a>
+                            </li>
+                            <li class="nav-item">
+                                <a class="nav-link" href="#" onclick="showTab('settings')">
+                                    <i class="fas fa-cog"></i> Settings
+                                </a>
+                            </li>
+                        </ul>
+                    </div>
+                </div>
+
+                <div class="card mt-3">
+                    <div class="card-body">
+                        <h6 class="card-title">Statistics</h6>
+                        <small class="text-muted">
+                            <div>FPS: <span id="fps">0</span></div>
+                            <div>Faces: <span id="faceCount">0</span></div>
+                            <div>Profiles: <span id="profileCount">0</span></div>
+                        </small>
+                    </div>
+                </div>
+            </div>
+
+            <div class="col-md-9">
+                <!-- Live Recognition Tab -->
+                <div id="liveTab" class="tab-content">
+                    <div class="card">
+                        <div class="card-body">
+                            <h4 class="card-title">
+                                <i class="fas fa-video"></i> Live Recognition
+                            </h4>
+                            <hr>
+                            
+                            <div class="text-center">
+                                <canvas id="videoCanvas"></canvas>
+                                
+                                <div class="mt-3">
+                                    <button class="btn btn-success" onclick="startStream()">
+                                        <i class="fas fa-play"></i> Start
+                                    </button>
+                                    <button class="btn btn-danger" onclick="stopStream()">
+                                        <i class="fas fa-stop"></i> Stop
+                                    </button>
+                                    <button class="btn btn-primary" onclick="captureSnapshot()">
+                                        <i class="fas fa-camera"></i> Snapshot
+                                    </button>
+                                </div>
+                                
+                                <div id="faceInfoContainer" class="mt-3">
+                                    <!-- Face info will be displayed here -->
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Register Tab -->
+                <div id="registerTab" class="tab-content" style="display:none;">
+                    <div class="card">
+                        <div class="card-body">
+                            <h4 class="card-title">
+                                <i class="fas fa-user-plus"></i> Register New Face
+                            </h4>
+                            <hr>
+                            
+                            <form id="registerForm">
+                                <div class="mb-3">
+                                    <label class="form-label">Name</label>
+                                    <input type="text" class="form-control" id="registerName" required>
+                                </div>
+                                
+                                <div class="mb-3">
+                                    <label class="form-label">User ID (Optional)</label>
+                                    <input type="text" class="form-control" id="registerUserId">
+                                </div>
+                                
+                                <div class="mb-3">
+                                    <label class="form-label">Department</label>
+                                    <input type="text" class="form-control" id="registerDepartment">
+                                </div>
+                                
+                                <div class="mb-3">
+                                    <label class="form-label">Image Source</label>
+                                    <div class="btn-group" role="group">
+                                        <input type="radio" class="btn-check" name="imageSource" id="uploadOption" checked>
+                                        <label class="btn btn-outline-primary" for="uploadOption">Upload Image</label>
+                                        
+                                        <input type="radio" class="btn-check" name="imageSource" id="cameraOption">
+                                        <label class="btn btn-outline-primary" for="cameraOption">Capture from Camera</label>
+                                    </div>
+                                </div>
+                                
+                                <div id="uploadSection" class="mb-3">
+                                    <label class="form-label">Select Image</label>
+                                    <input type="file" class="form-control" id="uploadImage" accept="image/*">
+                                    <img id="previewImage" class="img-thumbnail mt-2" style="max-width: 300px; display:none;">
+                                </div>
+                                
+                                <div id="cameraSection" class="mb-3" style="display:none;">
+                                    <video id="cameraVideo" width="320" height="240" autoplay></video>
+                                    <canvas id="cameraCanvas" width="320" height="240" style="display:none;"></canvas>
+                                    <br>
+                                    <button type="button" class="btn btn-primary mt-2" onclick="captureFromCamera()">
+                                        <i class="fas fa-camera"></i> Capture
+                                    </button>
+                                </div>
+                                
+                                <button type="submit" class="btn btn-success">
+                                    <i class="fas fa-save"></i> Register Face
+                                </button>
+                            </form>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Profiles Tab -->
+                <div id="profilesTab" class="tab-content" style="display:none;">
+                    <div class="card">
+                        <div class="card-body">
+                            <h4 class="card-title">
+                                <i class="fas fa-users"></i> Manage Profiles
+                            </h4>
+                            <hr>
+                            
+                            <div class="mb-3">
+                                <button class="btn btn-primary" onclick="loadProfiles()">
+                                    <i class="fas fa-sync"></i> Refresh
+                                </button>
+                            </div>
+                            
+                            <div id="profilesList" class="row">
+                                <!-- Profiles will be loaded here -->
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Settings Tab -->
+                <div id="settingsTab" class="tab-content" style="display:none;">
+                    <div class="card">
+                        <div class="card-body">
+                            <h4 class="card-title">
+                                <i class="fas fa-cog"></i> Settings
+                            </h4>
+                            <hr>
+                            
+                            <form id="settingsForm">
+                                <div class="mb-3">
+                                    <label class="form-label">Detection Threshold</label>
+                                    <input type="range" class="form-range" id="detectionThreshold" 
+                                           min="0.3" max="0.9" step="0.1" value="0.6">
+                                    <span id="detectionValue">0.6</span>
+                                </div>
+                                
+                                <div class="mb-3">
+                                    <label class="form-label">Recognition Threshold</label>
+                                    <input type="range" class="form-range" id="recognitionThreshold" 
+                                           min="0.3" max="0.7" step="0.05" value="0.45">
+                                    <span id="recognitionValue">0.45</span>
+                                </div>
+                                
+                                <div class="mb-3">
+                                    <label class="form-label">Target FPS</label>
+                                    <input type="number" class="form-control" id="targetFPS" value="15" min="5" max="30">
+                                </div>
+                                
+                                <div class="mb-3">
+                                    <label class="form-label">Max Faces</label>
+                                    <input type="number" class="form-control" id="maxFaces" value="10" min="1" max="50">
+                                </div>
+                                
+                                <button type="submit" class="btn btn-primary">
+                                    <i class="fas fa-save"></i> Save Settings
+                                </button>
+                            </form>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.1.3/dist/js/bootstrap.bundle.min.js"></script>
+    <script src="/static/js/app.js"></script>
+</body>
+</html>
